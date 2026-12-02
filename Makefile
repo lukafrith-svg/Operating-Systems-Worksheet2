@@ -7,7 +7,7 @@ LD = ld
 
 ASFLAGS = -f elf
 LDFLAGS = -T source/link.ld -melf_i386
-
+MONITOR_PORT ?= 45455
 OBJECTS = source/loader.o source/kmain.o source/io.o drivers/frame_buffer.o
 # Default target
 all: os.iso
@@ -44,7 +44,7 @@ run: os.iso
 	qemu-system-i386 -nographic -boot d -cdrom os.iso -m 32 -d cpu -D logQ.txt
 run-curses: os.iso
 	qemu-system-i386 -display curses \
-		-monitor telnet:127.0.0.1:45454,server,nowait \
+		-monitor telnet:127.0.0.1:$(MONITOR_PORT),server,nowait \
 		-boot d \
 		-cdrom os.iso \
 		-m 32
