@@ -1,18 +1,23 @@
+CC = gcc
+
+CFLAGS = -m32 -ffreestanding -fno-builtin -fno-stack-protector \
+         -fno-pie -fno-pic -Wall -Wextra -c
 AS = nasm
 LD = ld
 
 ASFLAGS = -f elf
 LDFLAGS = -T source/link.ld -melf_i386
 
-OBJECTS = source/loader.o
-
+OBJECTS = source/loader.o source/kmain.o
 # Default target
 all: os.iso
 
 # Assemble the loader
 source/loader.o: source/loader.asm
 	$(AS) $(ASFLAGS) $< -o $@
-
+# Compile the C kernel
+source/kmain.o: source/kmain.c
+	$(CC) $(CFLAGS) $< -o $@
 # Link the kernel
 kernel.elf: $(OBJECTS) source/link.ld
 	$(LD) $(LDFLAGS) $(OBJECTS) -o $@
