@@ -3,6 +3,8 @@ global loader
 extern sum_of_three
 extern multiply
 extern maximum
+extern kmain
+
 
 MAGIC_NUMBER equ 0x1BADB002
 FLAGS        equ 0x0
@@ -44,6 +46,6 @@ loader:
     push 25
     call maximum
     add esp, 8
-
+    call kmain
 .loop:
     jmp .loop
