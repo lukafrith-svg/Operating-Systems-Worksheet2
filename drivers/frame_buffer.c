@@ -13,6 +13,7 @@ static unsigned short cursor_y = 0;
 static unsigned char foreground = 15;
 static unsigned char background = 0;
 
+// Update the hardware cursor
 static void fb_update_cursor(void)
 {
     unsigned short position = cursor_y * FB_WIDTH + cursor_x;
@@ -24,12 +25,36 @@ static void fb_update_cursor(void)
     outb(0x3D5, position & 0xFF);
 }
 
+// Scroll the screen upwards by one row
+static void fb_scroll(void)
+{
+    unsigned short colour = (background << 4) | foreground;
+
+    // Move all rows upwards
+    for (int i = 0; i < FB_WIDTH * (FB_HEIGHT - 1); i++)
+    {
+        framebuffer[i] = framebuffer[i + FB_WIDTH];
+    }
+
+    // Clear the bottom row
+    for (int i = FB_WIDTH * (FB_HEIGHT - 1);
+         i < FB_WIDTH * FB_HEIGHT;
+         i++)
+    {
+        framebuffer[i] = (colour << 8) | ' ';
+    }
+
+    cursor_y = FB_HEIGHT - 1;
+}
+
+// Set foreground and background colours
 void fb_set_colour(unsigned char fg, unsigned char bg)
 {
     foreground = fg & 0x0F;
     background = bg & 0x0F;
 }
 
+// Clear the framebuffer
 void fb_clear(void)
 {
     unsigned short colour = (background << 4) | foreground;
@@ -41,9 +66,11 @@ void fb_clear(void)
 
     cursor_x = 0;
     cursor_y = 0;
+
     fb_update_cursor();
 }
 
+// Move the cursor
 void fb_move(unsigned short x, unsigned short y)
 {
     if (x < FB_WIDTH && y < FB_HEIGHT)
@@ -51,9 +78,11 @@ void fb_move(unsigned short x, unsigned short y)
         cursor_x = x;
         cursor_y = y;
     }
+
     fb_update_cursor();
 }
 
+// Write a single character
 void fb_write_char(char character)
 {
     if (character == '\n')
@@ -79,13 +108,16 @@ void fb_write_char(char character)
         }
     }
 
+    // Scroll instead of wrapping back to the top
     if (cursor_y >= FB_HEIGHT)
     {
-        cursor_y = 0;
+        fb_scroll();
     }
+
     fb_update_cursor();
 }
 
+// Write a string
 void fb_write(const char* text)
 {
     for (int i = 0; text[i] != '\0'; i++)
@@ -93,6 +125,8 @@ void fb_write(const char* text)
         fb_write_char(text[i]);
     }
 }
+
+// Write an integer
 void fb_write_int(int number)
 {
     char buffer[10];
@@ -120,4 +154,36 @@ void fb_write_int(int number)
     {
         fb_write_char(buffer[--index]);
     }
+}
+
+// Move onto a new line
+void fb_newline(void)
+{
+    fb_write_char('\n');
+}
+
+// Delete the previous character
+void fb_backspace(void)
+{
+    if (cursor_x > 0)
+    {
+        cursor_x--;
+    }
+    else if (cursor_y > 0)
+    {
+        cursor_y--;
+        cursor_x = FB_WIDTH - 1;
+    }
+    else
+    {
+        return;
+    }
+
+    unsigned short colour = (background << 4) | foreground;
+
+    int position = cursor_y * FB_WIDTH + cursor_x;
+
+    framebuffer[position] = (colour << 8) | ' ';
+
+    fb_update_cursor();
 }

@@ -8,7 +8,18 @@ LD = ld
 ASFLAGS = -f elf
 LDFLAGS = -T source/link.ld -melf_i386
 MONITOR_PORT ?= 45455
-OBJECTS = source/loader.o source/kmain.o source/io.o drivers/frame_buffer.o
+OBJECTS = source/loader.o \
+          source/kmain.o \
+          source/io.o \
+          source/terminal.o \
+          drivers/frame_buffer.o \
+          drivers/pic.o \
+          drivers/interrupts.o \
+          drivers/keyboard.o \
+          drivers/interrupt_asm.o \
+          drivers/interrupt_handlers.o \
+          drivers/hardware_interrupt_enabler.o \
+          drivers/input_buffer.o
 # Default target
 all: os.iso
 
@@ -18,8 +29,31 @@ source/loader.o: source/loader.asm
 # Compile the C kernel
 source/kmain.o: source/kmain.c
 	$(CC) $(CFLAGS) $< -o $@
+drivers/pic.o: drivers/pic.c drivers/pic.h drivers/types.h source/io.h
+	$(CC) $(CFLAGS) $< -o $@
 drivers/frame_buffer.o: drivers/frame_buffer.c drivers/frame_buffer.h
 	$(CC) $(CFLAGS) $< -o $@
+
+# Compile interrupt handler
+drivers/interrupts.o: drivers/interrupts.c
+	$(CC) $(CFLAGS) $< -o $@
+drivers/input_buffer.o: drivers/input_buffer.c drivers/input_buffer.h
+	$(CC) $(CFLAGS) $< -o $@
+source/terminal.o: source/terminal.c source/terminal.h
+	$(CC) $(CFLAGS) $< -o $@
+# Compile keyboard driver
+drivers/keyboard.o: drivers/keyboard.c
+	$(CC) $(CFLAGS) $< -o $@
+
+# Assemble interrupt routines
+drivers/interrupt_asm.o: drivers/interrupt_asm.asm
+	$(AS) $(ASFLAGS) $< -o $@
+
+drivers/interrupt_handlers.o: drivers/interrupt_handlers.asm
+	$(AS) $(ASFLAGS) $< -o $@
+
+drivers/hardware_interrupt_enabler.o: drivers/hardware_interrupt_enabler.asm
+	$(AS) $(ASFLAGS) $< -o $@
 source/io.o: source/io.asm
 	$(AS) $(ASFLAGS) $< -o $@
 # Link the kernel
